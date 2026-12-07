@@ -18,8 +18,9 @@ paint: the centre column, the right bar and the bottom row fill with an opaque
 background alias. Quartz removes that opacity from four aliases and adds the
 finish a material needs to read as glass, so the whole window becomes one pane.
 
-- **Translucent panes** over the native blur — no screenshots, no fake
-  `backdrop-filter`, no wallpaper asset.
+- **Translucent panes** over the native blur — macOS really blurs the desktop
+  behind the window; nothing here simulates it with a `backdrop-filter` or a
+  wallpaper image inside the page.
 - **Frozen grain** at ~2% so a blurred backdrop reads as material, not as a
   gradient band.
 - **One specular sweep** and a **lit top edge** on every pane.
