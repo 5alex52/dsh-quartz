@@ -1,0 +1,6 @@
+# dsh-quartz: one row, no Host work. The browser half (client.js, declared by
+# dsh.client in package.json) re-tints the shell's surfaces and draws the glass
+# finish; the Host half only exists so the bundle can be listed and toggled.
+- insert:
+    - id: quartz
+      name: dsh-quartz

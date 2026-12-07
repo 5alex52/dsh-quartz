@@ -1,0 +1,16 @@
+node_modules/
+*.log
+.DS_Store
+coverage/
+*.tgz
+.smoke*
+*.tmp
+.harness/
+.npm-cache/
+
+# Secrets and local machine state never belong in the repository.
+.env
+.env.*
+.credentials.yaml
+*.pem
+*.key

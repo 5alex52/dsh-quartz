@@ -1,0 +1,7 @@
+{
+  "meta": {
+    "title": "Quartz",
+    "description": "Liquid Glass material for the desktop shell: translucent panes over the window's own vibrancy, a lit top edge on every pane, and a frozen-grain finish.",
+    "detail": "docs/DETAIL.md"
+  }
+}
