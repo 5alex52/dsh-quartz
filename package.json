@@ -1,6 +1,6 @@
 {
   "name": "dsh-quartz",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "description": "Liquid Glass material for the DeepSeek Harness desktop shell: translucent panes over the window's native vibrancy, lit pane edges, frozen-grain finish — and no background change in a browser or on a phone",
   "icon": "./icon.svg",
   "type": "module",

@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.4.1 — 2026-12-07
+
+Same code as 0.4.0; this release exists to ship it the way the other plugins
+ship.
+
+- **Published by CI, with provenance.** The tag runs
+  `.github/workflows/publish.yml`, which exchanges a GitHub OIDC token for a
+  short-lived npm credential and attaches a provenance attestation. 0.4.0 was
+  published by hand, before the trusted publisher was attached, so it carries
+  none.
+- **The repository now has the lockfile `npm ci` requires.** Both workflows
+  called `npm ci` and died right after `setup-node`, because
+  `package-lock.json` had never been committed. The package has no
+  dependencies, so the file records only `engines` and the license.
+- No code changes: the stylesheet, the client, the locale files and the tests
+  are identical to 0.4.0. Tests: 38 cases.
+
 ## 0.4.0 — 2026-12-07
 
 First public release: `dsh-quartz` on npm, with the source, the tests and the
