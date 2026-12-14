@@ -4,7 +4,7 @@
 [![npm downloads](https://img.shields.io/npm/dm/dsh-quartz?cacheSeconds=3600)](https://www.npmjs.com/package/dsh-quartz)
 [![license](https://img.shields.io/github/license/5alex52/dsh-quartz)](LICENSE)
 [![ci](https://github.com/5alex52/dsh-quartz/actions/workflows/ci.yml/badge.svg)](https://github.com/5alex52/dsh-quartz/actions/workflows/ci.yml)
-[![dsh](https://img.shields.io/badge/dsh-%3E%3D0.2.0--rc.1%20%3C0.3.0-4B5563)](https://github.com/deepseek-ai/deepseek-harness)
+[![dsh](https://img.shields.io/badge/dsh-%3E%3D0.3.0--rc.1%20%3C0.4.0-4B5563)](https://github.com/deepseek-ai/deepseek-harness)
 [![Awesome DSH Plugin](https://awesome-dsh-plugin.com/badge.svg)](https://awesome-dsh-plugin.com)
 
 
@@ -51,7 +51,7 @@ Or install it as a bundle from Plugin Manager, then restart the app.
 
 | Item | Value |
 | --- | --- |
-| DeepSeek Harness | `>= 0.2.0-rc.1 < 0.3.0-0` (`engines.dsh`, enforced at install) |
+| DeepSeek Harness | `>= 0.3.0-rc.1 < 0.4.0` (`engines.dsh`, enforced at install) |
 | Node | `>= 22` |
 | Shell that gets the material | the desktop app on macOS — the window has to own native vibrancy |
 | Browser tab | optional: gets the legibility half, its background stays exactly as shipped |
