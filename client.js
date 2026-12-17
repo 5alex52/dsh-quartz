@@ -782,6 +782,15 @@ html.dsh-quartz-deep [class*='bottomRow'] {
      * Copy                                                                 *
      * ------------------------------------------------------------------ */
 
+    /** Dictionary namespace owned by this plugin. */
+    const NS = SOURCE
+
+    /**
+     * Quartz's Settings copy, keyed by locale. It is registered with the
+     * Client locale service, so the page follows the app's active language
+     * (and falls back to English) instead of guessing from the browser's
+     * language.
+     */
     const TEXT = {
       en: {
         nav: 'Glass',
@@ -811,25 +820,34 @@ html.dsh-quartz-deep [class*='bottomRow'] {
       },
     }
 
-    /** Follow the app locale when it is readable, the browser otherwise. */
-    function pickText(ctx, navigatorObject) {
-      let id = ''
-      try {
-        id = ctx.get?.('locale')?.getLocale?.()?.id ?? ''
-      } catch {
-        id = ''
-      }
-      if (id === '') id = navigatorObject?.language ?? ''
-      return id.toLowerCase().startsWith('ru') ? TEXT.ru : TEXT.en
-    }
-
     /* ------------------------------------------------------------------ *
      * Plugin                                                               *
      * ------------------------------------------------------------------ */
 
     return {
-      inject: ['theme', 'slots'],
+      inject: ['theme', 'slots', 'locale'],
       apply(ctx) {
+        // Register the dictionaries as an owned effect and translate through
+        // the locale service: a locale switch rerenders the settings page and
+        // rereads the navigation label without a reload.
+        const locale = ctx.locale ?? (typeof ctx.get === 'function' ? ctx.get('locale') : undefined)
+        if (typeof locale?.register === 'function') {
+          ctx.effect(() => locale.register(NS, TEXT), 'quartz: locale')
+        }
+        const translate =
+          typeof locale?.bind === 'function'
+            ? locale.bind(NS)
+            : (key) => {
+                let active = ''
+                try {
+                  active = locale?.getLocale?.()?.active ?? ''
+                } catch {
+                  active = ''
+                }
+                const dict = String(active).toLowerCase().startsWith('ru') ? TEXT.ru : TEXT.en
+                return dict[key] ?? TEXT.en[key]
+              }
+
         const root = document.documentElement
         const agent = typeof navigator === 'object' ? navigator.userAgent : ''
         const storage = (() => {
@@ -841,7 +859,6 @@ html.dsh-quartz-deep [class*='bottomRow'] {
         })()
 
         const store = createStore(readSettings(storage))
-        const text = pickText(ctx, typeof navigator === 'object' ? navigator : undefined)
 
         const readMode = () =>
           classify({
@@ -1012,7 +1029,7 @@ html.dsh-quartz-deep [class*='bottomRow'] {
 
           ctx.slots.inject('settings.section', () =>
             ctx.slots.register(
-              { name: 'settings.section', id: SOURCE, order: 25, label: () => text.nav },
+              { name: 'settings.section', id: SOURCE, order: 25, label: () => translate('nav'), locale: NS },
               QuartzSection,
             ),
           )
@@ -1039,7 +1056,11 @@ html.dsh-quartz-deep [class*='bottomRow'] {
             )
           }
 
-          function QuartzSection() {
+          function QuartzSection(props) {
+            // The slot renderer hands out the framework `t` seat declared by
+            // `locale: NS` (and refreshes it on a language switch); the bound
+            // translate function keeps direct renders and tests working.
+            const t = typeof props?.t === 'function' ? props.t : translate
             const [, setTick] = React.useState(0)
             React.useEffect(() => store.subscribe(() => setTick((tick) => tick + 1)), [])
             const settings = store.get()
@@ -1076,16 +1097,16 @@ html.dsh-quartz-deep [class*='bottomRow'] {
               h(
                 'div',
                 { className: 'dsh-quartz-lead' },
-                h('h3', { className: 'dsh-quartz-lead-title' }, text.title),
-                h('p', { className: 'dsh-quartz-lead-desc' }, text.lead),
+                h('h3', { className: 'dsh-quartz-lead-title' }, t('title')),
+                h('p', { className: 'dsh-quartz-lead-desc' }, t('lead')),
               ),
 
               h(
                 'div',
                 { className: 'dsh-quartz-field' },
                 head(
-                  text.density,
-                  text.densityDesc,
+                  t('density'),
+                  t('densityDesc'),
                   h('span', { className: 'dsh-quartz-field-value' }, `${percent}%`),
                 ),
                 h('input', {
@@ -1096,7 +1117,7 @@ html.dsh-quartz-deep [class*='bottomRow'] {
                   step: 0.01,
                   value: settings.opacity,
                   style: { '--dsh-quartz-fill': fill(settings.opacity, 0.55, 0.99) },
-                  'aria-label': text.density,
+                  'aria-label': t('density'),
                   onChange: (event) => update({ opacity: Number(event.target.value) }),
                 }),
               ),
@@ -1105,8 +1126,8 @@ html.dsh-quartz-deep [class*='bottomRow'] {
                 'div',
                 { className: 'dsh-quartz-field' },
                 head(
-                  text.grain,
-                  text.grainDesc,
+                  t('grain'),
+                  t('grainDesc'),
                   h('span', { className: 'dsh-quartz-field-value' }, `${grain}%`),
                 ),
                 h('input', {
@@ -1117,7 +1138,7 @@ html.dsh-quartz-deep [class*='bottomRow'] {
                   step: 0.002,
                   value: settings.grain,
                   style: { '--dsh-quartz-fill': fill(settings.grain, 0, 0.06) },
-                  'aria-label': text.grain,
+                  'aria-label': t('grain'),
                   onChange: (event) => update({ grain: Number(event.target.value) }),
                 }),
               ),
@@ -1126,8 +1147,8 @@ html.dsh-quartz-deep [class*='bottomRow'] {
                 'div',
                 { className: 'dsh-quartz-field', 'data-last': '' },
                 head(
-                  text.finish,
-                  text.finishDesc,
+                  t('finish'),
+                  t('finishDesc'),
                   h(
                     'button',
                     {
@@ -1135,7 +1156,7 @@ html.dsh-quartz-deep [class*='bottomRow'] {
                       role: 'switch',
                       className: 'dsh-quartz-switch',
                       'aria-checked': settings.finish,
-                      'aria-label': text.finish,
+                      'aria-label': t('finish'),
                       onClick: () => update({ finish: !settings.finish }),
                     },
                     h('span', { className: 'dsh-quartz-switch-knob' }),
@@ -1153,9 +1174,9 @@ html.dsh-quartz-deep [class*='bottomRow'] {
                     className: 'dsh-quartz-button',
                     onClick: () => update({ ...DEFAULTS }),
                   },
-                  text.reset,
+                  t('reset'),
                 ),
-                h('span', null, text.hint),
+                h('span', null, t('hint')),
               ),
             )
           }

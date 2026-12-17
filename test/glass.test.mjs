@@ -60,6 +60,7 @@ function boot({
   readyState = 'complete',
   stored = undefined,
   dark = false,
+  locale = 'en',
 } = {}) {
   const styles = new Set()
   const classes = new Set()
@@ -71,6 +72,49 @@ function boot({
   const listeners = new Map()
   const written = new Map()
   let element
+
+  // The Client locale service: dictionary registration plus a bound translate
+  // function that follows the active locale and falls back to English, as the
+  // shipped runtime does. `locale` is the app's chosen language, independent
+  // of the browser language in `navigator` below.
+  let activeLocale = locale
+  const dictionaries = new Map()
+  const localeListeners = new Set()
+  const boundTranslate = new Map()
+  const localeService = {
+    register(ns, dicts) {
+      dictionaries.set(ns, dicts)
+      for (const listener of localeListeners) listener()
+      return () => {
+        dictionaries.delete(ns)
+      }
+    },
+    bind(ns) {
+      if (!boundTranslate.has(ns)) {
+        boundTranslate.set(ns, (key, params) => {
+          const dicts = dictionaries.get(ns) ?? {}
+          const chain = activeLocale === 'en' ? ['en'] : [activeLocale, 'en']
+          let template = key
+          for (const tag of chain) {
+            if (dicts[tag]?.[key] !== undefined) {
+              template = dicts[tag][key]
+              break
+            }
+          }
+          if (params === undefined) return template
+          return template.replace(/\{(\w+)\}/g, (match, name) =>
+            name in params ? String(params[name]) : match,
+          )
+        })
+      }
+      return boundTranslate.get(ns)
+    },
+    getLocale: () => ({ active: activeLocale, locales: [], revision: 0 }),
+    subscribe(listener) {
+      localeListeners.add(listener)
+      return () => localeListeners.delete(listener)
+    },
+  }
 
   const store = new Map(stored === undefined ? [] : [[`dsh-quartz.settings`, stored]])
 
@@ -182,6 +226,7 @@ function boot({
     effect(fn) {
       disposers.push(fn())
     },
+    locale: localeService,
     theme: {
       overrideTokens(sourceId, tokens) {
         tokenLayers.push({ sourceId, tokens })
@@ -219,6 +264,12 @@ function boot({
     byId,
     bySlot,
     vars: () => document.documentElement.style.values,
+    setLocale(id) {
+      activeLocale = id
+      for (const listener of localeListeners) listener()
+    },
+    getLocale: () => activeLocale,
+    dictionaries,
     fire(type) {
       listeners.get(type)?.()
     },
@@ -533,7 +584,8 @@ test('the settings page and its icon sit in the Settings dialog, not over the ap
   const native = boot()
   const section = native.byId('dsh-quartz')
   assert.equal(section.registration.name, 'settings.section')
-  assert.equal(section.registration.label(), 'Стекло')
+  assert.equal(section.registration.label(), 'Glass')
+  assert.equal(section.registration.locale, 'dsh-quartz')
   // The nav glyph is a separate list slot and pairs with the page by the same
   // id — the settings shell renders it with `only: <section id>`.
   const [icon] = native.bySlot('settings.section.icon')
@@ -554,6 +606,44 @@ test('the settings page and its icon sit in the Settings dialog, not over the ap
 
 /** The page's rows, in order. */
 const fieldsOf = (tree) => tree.children.filter((child) => child?.props?.className === 'dsh-quartz-field')
+
+/** The page's heading, which carries the plugin's own localized title. */
+const titleOf = (tree) => tree.children[0].children[0].children[0]
+
+test('settings copy follows the app locale, not the browser language', () => {
+  // The test navigator is ru-RU. The app is in English, so the page and its
+  // navigation label must be English: the plugin is international and must
+  // not infer its language from the user's browser.
+  const english = boot({ locale: 'en' })
+  assert.equal(english.context.navigator.language, 'ru-RU')
+  assert.equal(english.byId('dsh-quartz').registration.label(), 'Glass')
+  assert.equal(titleOf(english.byId('dsh-quartz').Component()), 'Quartz glass')
+
+  const russian = boot({ locale: 'ru' })
+  assert.equal(russian.byId('dsh-quartz').registration.label(), 'Стекло')
+  assert.equal(titleOf(russian.byId('dsh-quartz').Component()), 'Стекло Quartz')
+
+  // A language without its own dictionary uses the English fallback rather
+  // than showing raw keys or a different language.
+  const chinese = boot({ locale: 'zh' })
+  assert.equal(chinese.byId('dsh-quartz').registration.label(), 'Glass')
+  assert.equal(titleOf(chinese.byId('dsh-quartz').Component()), 'Quartz glass')
+})
+
+test('the dictionaries are registered with the locale service and switch live', () => {
+  const booted = boot()
+  const dictionaries = booted.dictionaries.get('dsh-quartz')
+  assert.deepEqual(Object.keys(dictionaries).sort(), ['en', 'ru'])
+  assert.equal(booted.byId('dsh-quartz').registration.label(), 'Glass')
+
+  booted.setLocale('ru')
+  assert.equal(booted.byId('dsh-quartz').registration.label(), 'Стекло')
+  assert.equal(titleOf(booted.byId('dsh-quartz').Component()), 'Стекло Quartz')
+
+  booted.setLocale('en')
+  assert.equal(booted.byId('dsh-quartz').registration.label(), 'Glass')
+  assert.equal(titleOf(booted.byId('dsh-quartz').Component()), 'Quartz glass')
+})
 
 test('the page draws a slider per value and a switch for the finish', () => {
   const page = boot().byId('dsh-quartz').Component()

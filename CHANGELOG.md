@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.4.3 — 2026-12-17
+
+The Settings page now follows the app's language.
+
+- **Why an English app showed Russian copy.** The plugin read the locale id from
+  `getLocale().id`, but the DSH locale snapshot calls the field `active`; the
+  lookup came back `undefined`, and the code fell back to `navigator.language`.
+  A Russian browser therefore forced Russian copy regardless of the language
+  selected in the app.
+- **Translated through the Client locale service.** The Settings copy is
+  registered as a dictionary owned by the plugin and read through the framework
+  `t` seat, so the page title, labels and the section row follow the active app
+  language and fall back to English for locales the plugin does not translate.
+  The browser-language guess is gone. English is the default; Russian is used
+  only when the app is set to Russian.
+- **The section label switches without a reload.** The settings row carries the
+  plugin's locale namespace, so a language change rerenders its label.
+- The client manifest now injects `@deepseek-ai/dsh-client-locale`, the service
+  the copy comes from. The lockfile was refreshed to match `package.json`.
+- Tests: 40 cases, including app-locale-versus-browser-language and live
+  switching.
+
 ## 0.4.2 — 2026-12-14
 
 DSH 0.3 support. `engines.dsh` is now `^0.3.0-rc.1`; the old
