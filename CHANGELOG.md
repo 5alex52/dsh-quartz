@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.4.4 — 2026-12-31
+
+DSH 0.4 support. `engines.dsh` is now `^0.4.0-rc.2`; the old
+`^0.3.0-rc.1` range made the plugin manager skip the bundle on
+0.4.0-rc.2 with `incompatible-version`.
+
+- No code changes: `ctx.theme.overrideTokens`, the `shell.overlay` and
+  `settings.section` / `settings.section.icon` seats, the Client locale
+  service and the client manifest injections all keep the same shape in 0.4.
+- Verified on 0.4.0-rc.2: the bundle loads without a skip line, the shell gets
+  `dsh-quartz-web` with its token layers, and the browser console stays empty.
+  Tests: 40 cases.
+- DSH 0.3.x is no longer admitted by the range.
+
 ## 0.4.3 — 2026-12-17
 
 The Settings page now follows the app's language.
